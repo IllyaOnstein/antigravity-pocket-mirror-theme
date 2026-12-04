@@ -3527,7 +3527,538 @@ function mountPocketMirrorCurtains() {
 }
 
 // ============================================================================
-// 4. 《Pocket Mirror》化妆镜主题皮肤全局热开关 (0ms 瞬时切换 · 悬浮胶囊 + Alt+Shift+M)
+// 4. Antigravity 2.38+ 节日不规则玫瑰拱框飘雪与曲线积雪控制器
+// ============================================================================
+function mountPocketMirrorHolidaySnow() {
+  if (typeof window === 'undefined' || window.top !== window) return;
+
+  if (typeof window.__PM_HOLIDAY_SNOW_TEARDOWN === 'function') {
+    try { window.__PM_HOLIDAY_SNOW_TEARDOWN(); } catch (_) {}
+  }
+
+  const W = 958;
+  const H = 252;
+  const SKY = 116;
+  const CVS_H = SKY + H;
+  const SNOW_CANVAS_CLASS = 'pm-arch-snow-canvas';
+  const STAGE_CANVAS_CLASS = 'pm-stage-snow-canvas';
+
+  let destroyed = false;
+  let rafId = 0;
+  let contourLoading = false;
+  let activeCard = null;
+  let activeCanvas = null;
+  let activeCtx = null;
+  let stageCanvas = null;
+  let stageCtx = null;
+  let stageW = 0;
+  let stageH = 0;
+  let lastTs = 0;
+  let smoothTick = 0;
+
+  const snowGrid = new Uint8Array(W * CVS_H);
+  let dirtySinceLastDraw = true;
+  let bankTick = 0;
+
+  // 预渲染 3 档柔和径向渐变雪花贴图（告别实心圆点纸屑感）
+  const flakeStamps = [10, 14, 20].map((sz) => {
+    const sc = document.createElement('canvas');
+    sc.width = sz;
+    sc.height = sz;
+    const sctx = sc.getContext('2d');
+    if (sctx) {
+      const half = sz / 2;
+      const g = sctx.createRadialGradient(half, half, 0, half, half, half);
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      g.addColorStop(0.38, 'rgba(236, 246, 255, 0.65)');
+      g.addColorStop(0.75, 'rgba(210, 232, 255, 0.16)');
+      g.addColorStop(1, 'rgba(210, 232, 255, 0)');
+      sctx.fillStyle = g;
+      sctx.fillRect(0, 0, sz, sz);
+    }
+    return sc;
+  });
+
+  // 离屏像素雪床 + 柔化缓冲画布：真实二维像素物理落雪，边缘轻微羽化呈细腻粉雪质感
+  const rawSnowCanvas = document.createElement('canvas');
+  rawSnowCanvas.width = W;
+  rawSnowCanvas.height = CVS_H;
+  const rawSnowCtx = rawSnowCanvas.getContext('2d');
+  const rawSnowImg = rawSnowCtx ? rawSnowCtx.createImageData(W, CVS_H) : null;
+
+  const bankCanvas = document.createElement('canvas');
+  bankCanvas.width = W;
+  bankCanvas.height = CVS_H;
+  const bankCtx = bankCanvas.getContext('2d');
+
+  const flakes = Array.from({ length: 225 }, () => {
+    const depth = Math.random(); // 0=远景小虚雪, 1=近景较大柔雪
+    const vw = window.innerWidth || 1600;
+    const vh = window.innerHeight || 1000;
+    return {
+      x: Math.random() * vw,
+      y: -140 + Math.random() * (vh * 0.28 + 140), // 启动时从屏幕最顶部帷幕下方成群向下飘落
+      size: 4.8 + depth * 6.8,
+      stampIdx: depth < 0.45 ? 0 : (depth < 0.82 ? 1 : 2),
+      vy: 1.25 + depth * 1.45,
+      vx: (Math.random() - 0.5) * 0.46,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.28 + depth * 0.54
+    };
+  });
+
+  function isSkinActive() {
+    return document.documentElement.getAttribute('data-pm-skin') !== 'off';
+  }
+
+  function findTargetComposer() {
+    const box = document.getElementById('antigravity.agentSidePanelInputBox');
+    if (!box || box.classList.contains('agy-floating-composer-pill')) return null;
+    if (box.closest('[data-testid="aux-pane-floating-composer-host"]')) return null;
+    const card = box.querySelector('.surface-composer-card');
+    if (!card || !card.isConnected) return null;
+    const r = card.getBoundingClientRect();
+    if (r.width < 300 || r.height < 120) return null;
+    return card;
+  }
+
+  function buildContourFromBg(card) {
+    if (window.__PM_ARCH_SNOW_2D_V11 || contourLoading) return;
+    let urlMatch = null;
+    try {
+      const bg = getComputedStyle(card).backgroundImage || '';
+      urlMatch = bg.match(/url\(["']?([^"')]+)["']?\)/);
+    } catch (_) {}
+    if (!urlMatch || !urlMatch[1]) return;
+
+    contourLoading = true;
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const off = document.createElement('canvas');
+        off.width = W;
+        off.height = H;
+        const octx = off.getContext('2d', { willReadFrequently: true });
+        if (!octx) return;
+        octx.drawImage(img, 0, 0, W, H);
+        const px = octx.getImageData(0, 0, W, H).data;
+
+        // 二维物理地形图：0=透明空气（雪花可穿过）, 1=实体金框/玫瑰/卷须, 2=对话框酒红内部区域（禁落雪）
+        const mat = new Uint8Array(W * CVS_H);
+        const interiorY = new Int16Array(W);
+        for (let x = 0; x < W; x++) {
+          let hitInterior = CVS_H;
+          for (let y = 0; y < H; y++) {
+            const p = (y * W + x) * 4;
+            const r = px[p];
+            const g = px[p + 1];
+            const b = px[p + 2];
+            const a = px[p + 3];
+            const cy = SKY + y;
+            if (a > 165 && r < 95 && g < 45 && b < 55) {
+              hitInterior = cy;
+              for (let iy = cy; iy < CVS_H; iy++) {
+                mat[iy * W + x] = 2;
+              }
+              break;
+            }
+            if (a > 95) {
+              mat[cy * W + x] = 1;
+            }
+          }
+          interiorY[x] = hitInterior;
+        }
+
+        window.__PM_ARCH_SNOW_2D_V11 = { mat, interiorY };
+        dirtySinceLastDraw = true;
+      } catch (_) {}
+      contourLoading = false;
+    };
+    img.onerror = () => { contourLoading = false; };
+    img.src = urlMatch[1];
+  }
+
+  function dropSnowGrain(startX, startY, scene, preferSide) {
+    const { mat } = scene;
+    let x = startX | 0;
+    let y = startY | 0;
+    if (x < 8 || x >= W - 8 || y < 2 || y >= CVS_H - 1) return false;
+
+    const fallThroughAir = () => {
+      while (y + 1 < CVS_H) {
+        const bIdx = (y + 1) * W + x;
+        const mB = mat[bIdx];
+        if (mB === 2) return false;
+        if (mB === 1 || snowGrid[bIdx] === 1) return true;
+        y++;
+      }
+      return false;
+    };
+
+    if (!fallThroughAir()) return false;
+    if (mat[y * W + x] !== 0 || snowGrid[y * W + x] !== 0) return false;
+
+    // 真实沙堆滑落（Angle of Repose）：遇斜坡/叶尖悬空顺势滑下至低处开放枝条，绝不在半空中拉丝
+    for (let step = 0; step < 10; step++) {
+      const dir = preferSide || (Math.random() < 0.5 ? -1 : 1);
+      let moved = false;
+      for (let t = 0; t < 2; t++) {
+        const nx = x + (t === 0 ? dir : -dir);
+        if (nx < 8 || nx >= W - 8) continue;
+        const ny = y + 1;
+        if (ny >= CVS_H) continue;
+        const nIdx = ny * W + nx;
+        if (mat[nIdx] === 0 && snowGrid[nIdx] === 0) {
+          // 只有斜下方也是雪或直落下方存在实体金框才允许滑过去（不让堆尖超出金叶边界）
+          const prevX = x;
+          const prevY = y;
+          x = nx;
+          y = ny;
+          if (!fallThroughAir()) {
+            x = prevX;
+            y = prevY;
+            return false;
+          }
+          moved = true;
+          break;
+        }
+      }
+      if (!moved) break;
+    }
+
+    if (y < 4 || y + 1 >= CVS_H || mat[y * W + x] !== 0 || snowGrid[y * W + x] !== 0) return false;
+    if (x >= 295 && x <= 663 && y <= SKY + 1) return false;
+
+    // 确认下方紧邻有效金枝支撑，并控制单点最大堆厚 5px
+    let distToGold = 0;
+    let hitGold = false;
+    for (let dy = 1; dy <= 6; dy++) {
+      const cy = y + dy;
+      if (cy >= CVS_H) break;
+      const idx = cy * W + x;
+      if (mat[idx] === 1) {
+        distToGold = dy;
+        hitGold = true;
+        break;
+      }
+      if (snowGrid[idx] !== 1) break;
+    }
+    if (!hitGold || distToGold > 5) return false;
+
+    // 细窄枝叶边缘保持自然圆润收薄，禁止长出违和悬空尖刺
+    const airL = mat[(y + 1) * W + (x - 1)] === 0 && snowGrid[(y + 1) * W + (x - 1)] === 0;
+    const airR = mat[(y + 1) * W + (x + 1)] === 0 && snowGrid[(y + 1) * W + (x + 1)] === 0;
+    if ((airL || airR) && distToGold > 2) return false;
+
+    snowGrid[y * W + x] = 1;
+    return true;
+  }
+
+  function redrawSnowBankCache(scene) {
+    if (!bankCtx || !rawSnowCtx || !rawSnowImg || !scene) return;
+    const { mat } = scene;
+    const d = rawSnowImg.data;
+    d.fill(0);
+
+    for (let y = 4; y < CVS_H - 1; y++) {
+      const row = y * W;
+      for (let x = 6; x < W - 6; x++) {
+        const idx = row + x;
+        if (snowGrid[idx] !== 1) continue;
+        const p = idx * 4;
+        const isCrest = snowGrid[idx - W] === 0;
+        const onGold = mat[idx + W] === 1;
+        if (isCrest) {
+          d[p] = 255; d[p + 1] = 255; d[p + 2] = 255; d[p + 3] = 252;
+        } else if (onGold) {
+          d[p] = 205; d[p + 1] = 228; d[p + 2] = 252; d[p + 3] = 235;
+        } else {
+          d[p] = 242; d[p + 1] = 249; d[p + 2] = 255; d[p + 3] = 244;
+        }
+      }
+    }
+
+    rawSnowCtx.putImageData(rawSnowImg, 0, 0);
+    const b = bankCtx;
+    b.clearRect(0, 0, W, CVS_H);
+
+    // 柔和雾晕 + 微虚粉雪层 + 清晰雪芯，既有真粉雪柔边又保持枝叶边缘锐利干净
+    b.save();
+    b.filter = 'blur(1.8px)';
+    b.globalAlpha = 0.24;
+    b.drawImage(rawSnowCanvas, 0, 0);
+    b.restore();
+
+    b.save();
+    b.filter = 'blur(0.65px)';
+    b.globalAlpha = 0.90;
+    b.drawImage(rawSnowCanvas, 0, 0);
+    b.restore();
+
+    b.save();
+    b.globalAlpha = 0.56;
+    b.drawImage(rawSnowCanvas, 0, 0);
+    b.restore();
+  }
+
+  function ensureCanvas(card) {
+    if (activeCanvas && activeCanvas.isConnected && activeCard === card) {
+      return activeCanvas;
+    }
+    if (activeCanvas && activeCanvas.parentElement) {
+      activeCanvas.remove();
+    }
+    const existing = card.querySelector('.' + SNOW_CANVAS_CLASS);
+    const cvs = existing || document.createElement('canvas');
+    cvs.className = SNOW_CANVAS_CLASS;
+    cvs.setAttribute('aria-hidden', 'true');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const bw = Math.round(W * dpr);
+    const bh = Math.round(CVS_H * dpr);
+    if (cvs.width !== bw) cvs.width = bw;
+    if (cvs.height !== bh) cvs.height = bh;
+    if (!cvs.parentElement) card.appendChild(cvs);
+    const ctx2d = cvs.getContext('2d');
+    if (ctx2d) ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    activeCard = card;
+    activeCanvas = cvs;
+    activeCtx = ctx2d;
+    return cvs;
+  }
+
+  function ensureStageCanvas() {
+    const body = document.body;
+    if (!body) return null;
+    const vw = Math.max(320, window.innerWidth || 1600);
+    const vh = Math.max(240, window.innerHeight || 1000);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const bw = Math.round(vw * dpr);
+    const bh = Math.round(vh * dpr);
+
+    if (!stageCanvas || !stageCanvas.isConnected) {
+      const existing = document.querySelector('body > .' + STAGE_CANVAS_CLASS);
+      const sc = existing || document.createElement('canvas');
+      sc.className = STAGE_CANVAS_CLASS;
+      sc.setAttribute('aria-hidden', 'true');
+      sc.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:35;';
+      if (!sc.parentElement) body.appendChild(sc);
+      stageCanvas = sc;
+      stageCtx = sc.getContext('2d');
+      stageW = 0;
+      stageH = 0;
+    }
+
+    if (stageCanvas.width !== bw || stageCanvas.height !== bh || stageW !== vw || stageH !== vh) {
+      stageCanvas.width = bw;
+      stageCanvas.height = bh;
+      stageW = vw;
+      stageH = vh;
+      if (stageCtx) stageCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    return stageCanvas;
+  }
+
+  function removeCanvas() {
+    if (activeCanvas && activeCanvas.parentElement) {
+      activeCanvas.remove();
+    }
+    if (stageCanvas && stageCanvas.parentElement) {
+      stageCanvas.remove();
+    }
+    activeCanvas = null;
+    activeCtx = null;
+    activeCard = null;
+    stageCanvas = null;
+    stageCtx = null;
+    stageW = 0;
+    stageH = 0;
+  }
+
+  function stepAndRender(ts) {
+    rafId = 0;
+    if (destroyed) return;
+    if (document.hidden || !isSkinActive() || document.querySelector('.settings-modal-container')) {
+      return;
+    }
+    const card = findTargetComposer();
+    if (!card) {
+      removeCanvas();
+      return;
+    }
+    ensureCanvas(card);
+    ensureStageCanvas();
+    if (!activeCtx || !stageCtx) return;
+
+    const scene = window.__PM_ARCH_SNOW_2D_V11;
+    if (!scene) {
+      buildContourFromBg(card);
+      rafId = requestAnimationFrame(stepAndRender);
+      return;
+    }
+
+    const dt = lastTs ? Math.min(2.2, Math.max(0.4, (ts - lastTs) / 16.667)) : 1;
+    lastTs = ts;
+    const { mat, interiorY } = scene;
+    const cr = card.getBoundingClientRect();
+    const scaleX = cr.width > 0 ? W / cr.width : 1;
+    const scaleY = cr.height > 0 ? H / cr.height : 1;
+    const vw = stageW || window.innerWidth || 1600;
+    const vh = stageH || window.innerHeight || 1000;
+
+    stageCtx.clearRect(0, 0, vw, vh);
+
+    // 1. 全屏雪花从最顶部红丝绒帷幕下方飘落，进入拱门区域后直接碰撞实体金框触发真实积雪
+    const globalBreeze = Math.sin(ts * 0.00045) * 0.24;
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
+      f.phase += 0.020 * dt;
+      const oldY = f.y;
+      f.x += (f.vx + globalBreeze + Math.sin(f.phase) * 0.34) * dt;
+      f.y += f.vy * dt;
+
+      if (f.x < -12) f.x = vw + 10;
+      else if (f.x > vw + 12) f.x = -10;
+
+      let recycle = false;
+      if (f.x >= cr.left && f.x < cr.right && f.y >= cr.top && oldY < cr.bottom) {
+        const ix = Math.max(0, Math.min(W - 1, Math.round((f.x - cr.left) * scaleX)));
+        const y0 = Math.max(0, Math.floor((oldY - cr.top) * scaleY));
+        const y1 = Math.min(H - 1, Math.floor((f.y - cr.top) * scaleY));
+        for (let ry = y0; ry <= y1; ry++) {
+          const cy = SKY + ry;
+          const idx = cy * W + ix;
+          if (mat[idx] === 1 || snowGrid[idx] === 1) {
+            for (let g = 0; g < 4; g++) {
+              const gx = ix + Math.round((Math.random() - 0.5) * 5);
+              if (dropSnowGrain(gx, Math.max(2, cy - 4), scene, 0)) {
+                dirtySinceLastDraw = true;
+              }
+            }
+            recycle = true;
+            break;
+          }
+          if (mat[idx] === 2) {
+            recycle = true;
+            break;
+          }
+        }
+      } else if (f.y >= vh + 14) {
+        recycle = true;
+      }
+
+      if (recycle) {
+        f.x = Math.random() * vw;
+        f.y = -14 - Math.random() * 70;
+      } else if (f.y > -20 && f.y < vh + 16) {
+        const topFade = f.y < 36 ? Math.max(0, (f.y + 12) / 48) : 1;
+        stageCtx.globalAlpha = f.alpha * topFade;
+        const stamp = flakeStamps[f.stampIdx];
+        const half = f.size * 0.5;
+        stageCtx.drawImage(stamp, f.x - half, f.y - half, f.size, f.size);
+      }
+    }
+    stageCtx.globalAlpha = 1;
+
+    // 2. 每帧补充均匀垂直微雪粒到全拱框，保证下层露天金藤与两侧卷须 15 秒均匀铺满饱满粉雪
+    for (let k = 0; k < 11; k++) {
+      const rx = 10 + Math.floor(Math.random() * (W - 20));
+      if (dropSnowGrain(rx, 2, scene, 0)) {
+        dirtySinceLastDraw = true;
+      }
+    }
+
+    // 3. 轻量稳态微调（仅让堆叠层顺斜坡微调，绝不扫落贴在金枝上的底雪）
+    smoothTick++;
+    if ((smoothTick & 7) === 0) {
+      for (let s = 0; s < 14; s++) {
+        const rx = 10 + Math.floor(Math.random() * (W - 20));
+        const maxY = Math.min(CVS_H - 2, interiorY[rx]);
+        for (let ry = 4; ry < maxY; ry++) {
+          const idx = ry * W + rx;
+          if (snowGrid[idx] === 1 && snowGrid[idx + W] === 1) {
+            const airL = mat[(ry + 1) * W + (rx - 1)] === 0 && snowGrid[(ry + 1) * W + (rx - 1)] === 0;
+            const airR = mat[(ry + 1) * W + (rx + 1)] === 0 && snowGrid[(ry + 1) * W + (rx + 1)] === 0;
+            if (airL || airR) {
+              snowGrid[idx] = 0;
+              dropSnowGrain(rx + (airL ? -1 : 1), ry + 1, scene, airL ? -1 : 1);
+              dirtySinceLastDraw = true;
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    bankTick++;
+    if (dirtySinceLastDraw && (bankTick % 5 === 0 || bankTick === 1)) {
+      dirtySinceLastDraw = false;
+      redrawSnowBankCache(scene);
+      activeCtx.clearRect(0, 0, W, CVS_H);
+      activeCtx.drawImage(bankCanvas, 0, 0);
+    }
+
+    rafId = requestAnimationFrame(stepAndRender);
+  }
+
+  function syncSnowLoop() {
+    if (destroyed) return;
+    if (!isSkinActive() || document.hidden || document.querySelector('.settings-modal-container')) {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      if (!isSkinActive()) removeCanvas();
+      return;
+    }
+    const card = findTargetComposer();
+    if (!card) {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      removeCanvas();
+      return;
+    }
+    ensureCanvas(card);
+    ensureStageCanvas();
+    buildContourFromBg(card);
+    if (!rafId) {
+      lastTs = 0;
+      rafId = requestAnimationFrame(stepAndRender);
+    }
+  }
+
+  let syncScheduled = false;
+  const scheduleSnowSync = () => {
+    if (destroyed || syncScheduled) return;
+    syncScheduled = true;
+    requestAnimationFrame(() => {
+      syncScheduled = false;
+      syncSnowLoop();
+    });
+  };
+
+  const mo = new MutationObserver(() => scheduleSnowSync());
+  if (document.body) {
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
+  const onVis = () => scheduleSnowSync();
+  const onResize = () => scheduleSnowSync();
+  document.addEventListener('visibilitychange', onVis);
+  window.addEventListener('resize', onResize, { passive: true });
+
+  function teardownSnow() {
+    destroyed = true;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    mo.disconnect();
+    document.removeEventListener('visibilitychange', onVis);
+    window.removeEventListener('resize', onResize);
+    removeCanvas();
+    if (window.__PM_HOLIDAY_SNOW_TEARDOWN === teardownSnow) {
+      delete window.__PM_HOLIDAY_SNOW_TEARDOWN;
+    }
+  }
+
+  window.__PM_HOLIDAY_SNOW_TEARDOWN = teardownSnow;
+  syncSnowLoop();
+}
+
+// ============================================================================
+// 5. 《Pocket Mirror》化妆镜主题皮肤全局热开关 (0ms 瞬时切换 · 悬浮胶囊 + Alt+Shift+M)
 // ============================================================================
 (function initPocketMirrorSkinToggle() {
   if (typeof window === 'undefined' || window.top !== window) return;
@@ -3762,12 +4293,16 @@ function mountPocketMirrorCurtains() {
     if (enabled) {
       mountPocketMirrorSettings();
       mountPocketMirrorCurtains();
+      mountPocketMirrorHolidaySnow();
     } else {
       if (typeof window.__PM_SETTINGS_TEARDOWN === 'function') {
         try { window.__PM_SETTINGS_TEARDOWN(); } catch (_) {}
       }
       if (typeof window.__PM_CURTAINS_TEARDOWN === 'function') {
         try { window.__PM_CURTAINS_TEARDOWN(); } catch (_) {}
+      }
+      if (typeof window.__PM_HOLIDAY_SNOW_TEARDOWN === 'function') {
+        try { window.__PM_HOLIDAY_SNOW_TEARDOWN(); } catch (_) {}
       }
     }
 
@@ -3915,6 +4450,9 @@ function mountPocketMirrorCurtains() {
     }
     if (typeof window.__PM_CURTAINS_TEARDOWN === 'function') {
       try { window.__PM_CURTAINS_TEARDOWN(); } catch (_) {}
+    }
+    if (typeof window.__PM_HOLIDAY_SNOW_TEARDOWN === 'function') {
+      try { window.__PM_HOLIDAY_SNOW_TEARDOWN(); } catch (_) {}
     }
     if (window.__PM_SKIN_SWITCH_TEARDOWN === teardownAll) {
       delete window.__PM_SKIN_SWITCH_TEARDOWN;

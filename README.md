@@ -35,6 +35,7 @@
 
 Drawing artistic inspiration from the legendary psychological gothic mystery indie masterpiece **《Pocket Mirror: GoldenerTraum》**, this project thoroughly reimagines Antigravity's visual presentation, animation ergonomics, and system interaction:
 - 🎭 **The Velvet Opera Stage & Curtains**: Heart-diamond damask wallpaper and baroque filigree prompt container;
+- ❄️ **Theatrical Winter Snowfall & 2D Arch Physics**: Full-stage snow drifting down from behind the top crimson curtains, colliding in real-time 2D with exposed golden roses, arch ribs, and outer scroll wings via sandpile physics (zero mid-air cobwebs) alongside alpha-masked holiday frost;
 - 🛋️ **Victorian Parlour Viewport Linkage**: Breakthrough CSS viewport anchorage that resolves sidebar stretching and background fractures;
 - 🎮 **Dual-Layer JRPG State Machine Panel (v2.2)**: Fully interactive RPG Maker style system hub (`Scene_Menu` / `Scene_Settings` / `Scene_Item`) featuring custom portrait studio, SQLite Token Analytics, bilingual EN/ZH switcher, tactile SFX, and instant `Alt+Shift+M` native fallback;
 - 🖼️ **Mirrored Frame Conversation Slots**: Vertically centered symmetric picture frames, subtle ambient glow, and animated rose cursors;
@@ -62,6 +63,14 @@ While the Agent conducts extended thinking, tool execution, or deep code auditin
 <div align="center">
   <img src="assets/showcase/anim-working-rose.gif" width="340" alt="Working Rose Animation" />
   <p><em>▲ Active Execution: Animated revolving rose with real-time telemetry (Hold · Context Window · tok/s)</em></p>
+</div>
+
+#### ❄️ Theatrical Winter Snowfall & 2D Arch Accumulation
+Soft winter snowflakes emerge from behind the top crimson velvet curtains and drift down across the stage—passing through leaf gaps to settle naturally on exposed golden roses, the inner gothic arch rib, and outer scrollwork via 2D sandpile physics (zero drift at startup, accumulating into cozy snow caps within ~15s):
+
+<div align="center">
+  <img src="assets/showcase/anim-winter-snow.gif" width="800" alt="Full-Stage Winter Snowfall and 2D Sandpile Arch Accumulation Animation" />
+  <p><em>▲ Full-Stage Winter Atmosphere: Snowflakes emerging under top curtains & settling physically on the rose filigree arch</em></p>
 </div>
 
 ---
@@ -212,7 +221,8 @@ antigravity-pocket-mirror-theme/
 │   │   ├── anim-theatre-curtains.gif
 │   │   ├── anim-working-rose.gif
 │   │   ├── anim-conversation-slots.gif
-│   │   └── anim-jrpg-settings.gif
+│   │   ├── anim-jrpg-settings.gif
+│   │   └── anim-winter-snow.gif
 │   ├── sidebar_room_panorama.webp # Full parlour seamless panorama
 │   ├── SL_Box_Mirrored.webp      # Gilded slot card frame
 │   ├── GEN_RoseCursor.png        # Active rose focus cursor

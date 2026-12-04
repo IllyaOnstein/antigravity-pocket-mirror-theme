@@ -36,6 +36,7 @@
 
 本项目以经典哥特心理悬疑独立神作 **《Pocket Mirror: GoldenerTraum》（金纽扣之镜）** 的艺术美学为灵魂，全面重构了 Antigravity 的前端视觉、动效交互与系统菜单体系：
 - 🎭 **大剧院红丝绒帷幕舞台**：心形菱格暗纹壁布与巴洛克金雕浮雕输入框；
+- ❄️ **剧院全屏冬雪与二维沙堆物理积雪**：雪花从顶部红丝绒帷幕下方垂落贯穿全舞台，落入玫瑰拱门后按真实二维像素碰撞与 45° 沙堆休止角，仅在露天金玫瑰、主拱檐与两侧卷须自然积雪（绝不空中拉丝），并自动按边框 Alpha 轮廓裁剪官方冰霜层；
 - 🛋️ **维多利亚客室全景视口一体联动**：独创 CSS 视口咬合，彻底解决侧边栏伸缩断层；
 - 🎮 **双层 JRPG 状态机系统面板 (v2.2)**：完整重制的 `Scene_Menu` / `Scene_Settings` / `Scene_Item` 系统中枢，内置立绘自定义工坊、SQLite Token 统计、中英双语切换、复古音效及 `Alt+Shift+M` 一键切回原生界面；
 - 🖼️ **古典相框会话卡槽**：垂直居中对称相框、微光选中态与灵动玫瑰法器光标；
@@ -63,6 +64,14 @@
 <div align="center">
   <img src="assets/showcase/anim-working-rose.gif" width="340" alt="Working Rose Animation" />
   <p><em>▲ 任务运行态：粉红旋转玫瑰与实时上下文遥测（Hold · Ctx · tok/s）</em></p>
+</div>
+
+#### ❄️ 全舞台冬雪飘落与二维沙堆拱门积雪 (Winter Snowfall & 2D Arch Drift)
+柔光雪花自屏幕最顶部红丝绒帷幕与金穗流苏下方优雅飘出、贯穿整座剧场舞台；飞入底部不规则玫瑰拱框后，雪花会穿透叶隙精准撞击下方露天金藤与主拱檐，由启动零积雪在约 15 秒内按真实沙堆物理堆出柔和立体的粉雪帽（无空中悬空拉丝，且不遮挡遥测胶囊与输入光标）：
+
+<div align="center">
+  <img src="assets/showcase/anim-winter-snow.gif" width="800" alt="全舞台冬雪飘落与二维沙堆拱门积雪实机演示" />
+  <p><em>▲ 冬日剧场氛围：全屏顶部帷幕飘雪、物理避让正文与露天金框真实积雪效果</em></p>
 </div>
 
 ---
@@ -213,7 +222,8 @@ antigravity-pocket-mirror-theme/
 │   │   ├── anim-theatre-curtains.gif
 │   │   ├── anim-working-rose.gif
 │   │   ├── anim-conversation-slots.gif
-│   │   └── anim-jrpg-settings.gif
+│   │   ├── anim-jrpg-settings.gif
+│   │   └── anim-winter-snow.gif
 │   ├── sidebar_room_panorama.webp # 客室联动全景原画
 │   ├── SL_Box_Mirrored.webp      # 镜像卡槽底图
 │   ├── GEN_RoseCursor.png        # 激活玫瑰光标
