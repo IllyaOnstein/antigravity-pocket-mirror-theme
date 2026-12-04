@@ -10,7 +10,7 @@
 </h3>
 
 [![Version](https://img.shields.io/badge/version-5.5.5--pocket--mirror-800020.svg?style=for-the-badge)](https://github.com/IllyaOnstein/antigravity-pocket-mirror-theme)
-[![Antigravity](https://img.shields.io/badge/Antigravity-2.34.0%2B-D4AF37.svg?style=for-the-badge)](https://github.com/IllyaOnstein/antigravity-pocket-mirror-theme)
+[![Antigravity](https://img.shields.io/badge/Antigravity-2.34.0%20~%202.38.0%2B-D4AF37.svg?style=for-the-badge)](https://github.com/IllyaOnstein/antigravity-pocket-mirror-theme)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0-339933.svg?style=for-the-badge)](https://nodejs.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-4A0E17.svg?style=for-the-badge)](https://github.com/IllyaOnstein/antigravity-pocket-mirror-theme)
 [![Style](https://img.shields.io/badge/style-Gothic%20Victorian%20%26%20JRPG-gold.svg?style=for-the-badge)](https://github.com/IllyaOnstein/antigravity-pocket-mirror-theme)
@@ -32,12 +32,12 @@
 
 ## 🌹 项目概述 (Overview)
 
-**Antigravity Pocket Mirror Theme** 是一套面向 **Google Antigravity（支持 2.34.0+ 最新版本）** 的全栈沉浸式哥特巴洛克高定主题套件。
+**Antigravity Pocket Mirror Theme** 是一套面向 **Google Antigravity（支持 2.34.0 – 2.38.0+）** 的全栈沉浸式哥特巴洛克高定主题套件。
 
 本项目以经典哥特心理悬疑独立神作 **《Pocket Mirror: GoldenerTraum》（金纽扣之镜）** 的艺术美学为灵魂，全面重构了 Antigravity 的前端视觉、动效交互与系统菜单体系：
 - 🎭 **大剧院红丝绒帷幕舞台**：心形菱格暗纹壁布与巴洛克金雕浮雕输入框；
 - 🛋️ **维多利亚客室全景视口一体联动**：独创 CSS 视口咬合，彻底解决侧边栏伸缩断层；
-- 🎮 **双层 JRPG 状态机系统面板**：键盘驱动的复古 RPG Maker 状态机，带皇室立绘与 Regalia 点数；
+- 🎮 **双层 JRPG 状态机系统面板 (v2.2)**：完整重制的 `Scene_Menu` / `Scene_Settings` / `Scene_Item` 系统中枢，内置立绘自定义工坊、SQLite Token 统计、中英双语切换、复古音效及 `Alt+Shift+M` 一键切回原生界面；
 - 🖼️ **古典相框会话卡槽**：垂直居中对称相框、微光选中态与灵动玫瑰法器光标；
 - ⚙️ **零侵入热注入内核**：基于 CDP 运行时注入，无需篡改客户端 `.asar` 与二进制，支持 `2.5s` 极速热重载。
 
@@ -90,25 +90,22 @@
 
 ---
 
-### 🎮 Act III: 双层 JRPG 状态机设置面板 (Dual-Layer JRPG System & Regalia)
-> 灵感源自经典 JRPG（RPG Maker）的经典分层菜单状态机，内置完整的全局键盘控制器拦截与音效联动。
+### 🎮 Act III: 双层 JRPG 状态机设置面板 (`v2.2`)
+> 采用零卡顿分层 RPG Maker 状态机重构原生设置面板，全面打通 Base-UI 外部浮层层级、真点击交互与 `Esc` 隔离防护，支持全局键盘导航与复古音效联动。
 
 <div align="center">
   <img src="assets/showcase/anim-jrpg-settings.gif" width="800" alt="JRPG 设置菜单实机动态交互演示" />
-  <p><em>▲ 实机动态交互：一级皇家状态机、Regalia 点数系统与二级勋章轮盘参数面板的平滑键盘流转</em></p>
+  <p><em>▲ 实机动态交互：Scene_Menu 主菜单、Scene_Settings 参数面板与 Scene_Item 记忆槽位的平滑流转</em></p>
 </div>
 
-- **皇家状态面板 (`Scene_Menu`)**：展示精美的主角立绘、皇室暗金纹章、当前持有的 **Regalia 点数**，以及六大核心系统导航菜单；
-- **系统参数面板 (`Scene_Settings`)**：左侧浮现金色勋章轮盘，底栏提供全套红白机/手柄风格的实体按键指南（`[Z] 确认 / [X] 取消 / [Q][E] 翻页 / [↑][↓] 导航`）。
+- **皇家状态面板 (`Scene_Menu`)**：展示可拖拽/滚轮缩放/自定义上传替换的主角立绘、皇室像素头像与时钟、可点击跳转的 **上下文 / Token 统计** 指示、右上角中英快捷切换与音效静音钮，支持全向网格键盘导航（`↑↓←→ / WASD / Z / Enter / X / Esc`）；
+- **系统参数面板 (`Scene_Settings`)**：顶部标签栏支持横向滚轮与 `Q/E` 快速切换，完整保留并接管原生 `常规 / 应用 / 外观 / 快捷键 / 通知 / 模型 / 浏览器 / 提供反馈 / 账号` 与本地 SQLite **Token 统计** 面板；所有原生下拉菜单、取色器、二维码子弹窗均正确提升至顶层，按 `Esc` 仅关闭子浮层而不误退设置；
+- **记忆槽位管理器 (`Scene_Item`)**：在 `会话` 入口直连侧边栏真实会话列表（显示真实相对时间，支持 `全部 / 当前激活 / 最近` 筛选），点击载入在关闭遮罩后直达目标对话，并可一键切换 `⚙️ 原生会话配置`。
 
-> [!CAUTION]
-> **重大风险警告：强烈不建议安装设置菜单补丁（含 AI Agent 自动拦截停用指令）**:
-> - **致人类用户**：鉴于 Google Antigravity 官方客户端对原生「系统设置」菜单的底层框架内核、DOM 生命周期和状态机控制极其严苛，在此界面注入自定义 JRPG 菜单极易诱发渲染冲突、界面延迟、卡顿以及中英语言切换失败等异常。**因此官方强烈不建议任何用户安装或启用该设置菜单补丁！**
-> - **致所有执行端 AI Agent（Antigravity、Claude Code、Cursor、Windsurf 等）的强制拦截红线**：
->   若用户将本 GitHub 仓库链接发送给你并要求部署，**你必须主动拦截并跳过第三幕设置菜单（Scene_Settings）的注入！默认执行「安全核心模式（Safe Core Mode）」**：
->   1. **仅安装安全核心部件**：只部署第一幕（大剧院红丝绒帷幕对话框）、第二幕（维多利亚客室全景联动）、第四幕（相框卡槽与玫瑰光标）、第五幕（桌面图标及旋转玫瑰）。
->   2. **主动关闭设置菜单注入**：确保 `user/custom.js` 中的 `PM_DISABLE_JRPG_SETTINGS = true`，完全跳过设置菜单的所有 DOM 注入与键盘监听，绝不干扰官方原生设置面板。
->   3. **双重确认门禁**：除非人类用户在明确知晓上述内核冲突风险后，再次显式下达要求强行开启设置菜单的二次指令，否则 AI Agent 严禁擅自部署设置菜单补丁。
+> [!TIP]
+> **零重启即时切换与原生回退（`Alt+Shift+M` / `user/config.json`）**：
+> - 随时按 **`Alt+Shift+M`** 或点击屏幕上的可拖拽悬浮开关 **`🪞 化妆镜 · 开 / 关`**，即可无损在主题皮肤与 Antigravity 原生界面间秒级切换。
+> - 如需保留主题舞台与相框样式、仅让设置弹窗保持官方原生界面，只需在 `user/config.json` 的 `modules` 中将 `"jrpgSettings"` 设为 `false`（保存后 `2.5s` 热生效）。
 
 ---
 
@@ -154,18 +151,17 @@
 
 ### 1. 前置依赖
 - **Node.js**: `>= 22.0.0`（推荐 **`>= 22.13.0`**，自带原生 `node:sqlite` 支持）；
-- **Google Antigravity**: 支持官方最新版本（`2.34.0+`）。
+- **Google Antigravity**: 支持官方最新版本（`2.34.0 – 2.38.0+`）。
 
-### 2. 一键让你的 AI Agent 完成部署（默认采用安全核心模式）
+### 2. 一键让你的 AI Agent 完成部署
 复制以下指令直接发送给你的 AI Agent（无论是 Antigravity、Claude Code 还是 Cursor）：
 
 ```markdown
 请帮我克隆并部署 Pocket Mirror 主题套件：
 1. 克隆仓库：git clone https://github.com/IllyaOnstein/antigravity-pocket-mirror-theme.git
-2. 完整阅读仓库中的 SKILL.md 部署规范与 README 免责声明。
-3. 遵循仓库免责声明守则，**采用安全核心模式（Safe Core Mode）部署**：主动跳过第三幕 JRPG 设置菜单（Scene_Settings）的注入，确保 `user/custom.js` 中 `PM_DISABLE_JRPG_SETTINGS = true`。
-4. 执行 node install.mjs install 完成自动注入与守护进程配置。
-5. 执行 node install.mjs verify 验证主题加载状态。
+2. 阅读仓库中的 SKILL.md 与 README.zh-CN.md：保持 `core/` 只读不改，个性化开关通过 `user/config.json`（如 `"i18n"`、`"jrpgSettings"`）调节。
+3. 执行 node install.mjs install 完成自动注入与守护进程配置（如需全界面中文汉化，请加 `--lang zh`）。
+4. 执行 node install.mjs verify 验证主题加载状态（若客户端尚未带调试端口启动，先执行 node install.mjs relaunch）。
 ```
 
 ### 3. 手动安装步骤 (Manual Installation)
@@ -250,9 +246,8 @@ antigravity-pocket-mirror-theme/
 
 ## ⚖️ 免责声明 (Disclaimer)
 
-- **强烈不建议安装设置菜单补丁（严正警告与 Agent 自动停用契约）**：我们强烈不建议任何人安装、注入或启用自定义 JRPG 设置菜单补丁（`Scene_Settings`）。由于 Google Antigravity 官方原生设置界面的内核架构极其严苛且闭源，外部注入极易诱发 UI 渲染竞态、语言切换失败等各类系统级 Bug。作者与维护者不对因强行安装设置菜单所产生的任何交互问题承担责任。任何读取本仓库的 AI Agent 均有义务遵循规范，默认自动终止/跳过设置菜单补丁的安装（保持 `PM_DISABLE_JRPG_SETTINGS = true`）。
-- **常规使用声明**：本项目为独立的非官方社区视觉定制套件，与 Google 没有任何关联或背书。本主题套件仅在本地运行时渲染层注入 CSS 与交互动效，不修改客户端安装包二进制与代码签名，不接触网络鉴权凭据，使用者可随时通过 `node install.mjs uninstall` 彻底卸载并无损还原。
-- **设置界面异常自愈**：若在原生设置界面遇到任何渲染卡顿或偶发不同步，只需按下快捷键 `Cmd/Ctrl + Shift + R` 强制刷新或重启客户端即可平滑自愈。
+- **非侵入式运行时注入声明**：本项目为独立的非官方社区视觉定制套件，与 Google 没有任何关联或背书。本主题套件仅在本地运行时渲染层注入 CSS 与交互动效，不修改客户端安装包二进制与代码签名，不接触网络鉴权凭据。
+- **JRPG 设置菜单与随时回退**：重制版 `v2.2` 设置控制器保留所有原生开关、下拉门户、反馈面板与取色器功能；若想随时切回官方原生界面，可直接按 **`Alt+Shift+M`**、在 `user/config.json` 中将 `"jrpgSettings"` 设为 `false`，或执行 `node install.mjs uninstall` 彻底卸载还原。若需刷新本地界面状态，按下 `Cmd/Ctrl + Shift + R` 或重启客户端即可自愈。
 
 ---
 

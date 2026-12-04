@@ -9,7 +9,7 @@
 </h3>
 
 [![Version](https://img.shields.io/badge/version-5.5.5--pocket--mirror-800020.svg?style=for-the-badge)](https://github.com/IllyaOnstein/antigravity-pocket-mirror-theme)
-[![Antigravity](https://img.shields.io/badge/Antigravity-2.34.0%2B-D4AF37.svg?style=for-the-badge)](https://github.com/IllyaOnstein/antigravity-pocket-mirror-theme)
+[![Antigravity](https://img.shields.io/badge/Antigravity-2.34.0%20~%202.38.0%2B-D4AF37.svg?style=for-the-badge)](https://github.com/IllyaOnstein/antigravity-pocket-mirror-theme)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0-339933.svg?style=for-the-badge)](https://nodejs.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-4A0E17.svg?style=for-the-badge)](https://github.com/IllyaOnstein/antigravity-pocket-mirror-theme)
 [![Style](https://img.shields.io/badge/style-Gothic%20Victorian%20%26%20JRPG-gold.svg?style=for-the-badge)](https://github.com/IllyaOnstein/antigravity-pocket-mirror-theme)
@@ -31,12 +31,12 @@
 
 ## 🌹 Overview
 
-**Antigravity Pocket Mirror Theme** is a comprehensive, full-stack immersive gothic baroque customization suite engineered for **Google Antigravity (supporting version 2.34.0+)**.
+**Antigravity Pocket Mirror Theme** is a comprehensive, full-stack immersive gothic baroque customization suite engineered for **Google Antigravity (supporting 2.34.0 – 2.38.0+)**.
 
 Drawing artistic inspiration from the legendary psychological gothic mystery indie masterpiece **《Pocket Mirror: GoldenerTraum》**, this project thoroughly reimagines Antigravity's visual presentation, animation ergonomics, and system interaction:
 - 🎭 **The Velvet Opera Stage & Curtains**: Heart-diamond damask wallpaper and baroque filigree prompt container;
 - 🛋️ **Victorian Parlour Viewport Linkage**: Breakthrough CSS viewport anchorage that resolves sidebar stretching and background fractures;
-- 🎮 **Dual-Layer JRPG State Machine Panel**: Classic RPG Maker style keyboard-driven system hub featuring character portraits and Regalia counters;
+- 🎮 **Dual-Layer JRPG State Machine Panel (v2.2)**: Fully interactive RPG Maker style system hub (`Scene_Menu` / `Scene_Settings` / `Scene_Item`) featuring custom portrait studio, SQLite Token Analytics, bilingual EN/ZH switcher, tactile SFX, and instant `Alt+Shift+M` native fallback;
 - 🖼️ **Mirrored Frame Conversation Slots**: Vertically centered symmetric picture frames, subtle ambient glow, and animated rose cursors;
 - ⚙️ **Non-Invasive Hot Injection Engine**: Native Chrome DevTools Protocol (CDP) runtime injection without tampering with client `.asar` or signatures, enabling `2.5s` hot reloading.
 
@@ -89,25 +89,22 @@ Regardless of whether the left drawer or right auxiliary sidecars are collapsed,
 
 ---
 
-### 🎮 Act III: Dual-Layer JRPG State Machine System & Regalia
-> Inspired by classic RPG Maker hierarchical system menus, complete with global keyboard controller event interception and tactile soundscapes.
+### 🎮 Act III: Dual-Layer JRPG State Machine System (`v2.2`)
+> Rebuilt around a zero-jank hierarchical RPG Maker state machine with full-tree DOM preservation, live Base-UI portal stacking (`z-index`), tactile WebAudio SFX, and instant native rollback.
 
 <div align="center">
   <img src="assets/showcase/anim-jrpg-settings.gif" width="800" alt="JRPG State Machine Interactive Animation" />
-  <p><em>▲ Real-time Interaction: Fluid navigation between Primary Scene_Menu, active Regalia, and Scene_Settings medallion wheels</em></p>
+  <p><em>▲ Real-time Interaction: Fluid navigation across Scene_Menu, Scene_Settings, and Scene_Item</em></p>
 </div>
 
-- **Royal Status Chamber (`Scene_Menu`)**: Showcases full-body character portraits, royal gilded insignia crests, active **Regalia Tokens**, and six primary system portals;
-- **System Configuration (`Scene_Settings`)**: Features dynamic insignia medallion wheels on the left, with retro gamepad-style interaction shortcuts at the footer (`[Z] Confirm / [X] Cancel / [Q][E] Page Switch / [↑][↓] Navigate`).
+- **Royal Status Chamber (`Scene_Menu`)**: Full-body character portrait with interactive drag/zoom/custom image uploader, royal crest avatar, live session timer, clickable **Context / Token Analytics** stat, EN/ZH quick pill, SFX mute toggle, and full grid keyboard navigation (`↑↓←→ / WASD / Z / Enter / X / Esc`);
+- **System Configuration (`Scene_Settings`)**: Dynamic top tab ribbon with horizontal mouse-wheel & `Q/E` navigation covering every native Antigravity settings tab (`General`, `Application`, `Appearance`, `Shortcuts`, `Notifications`, `Models`, `Browser`, `Provide Feedback`, `Account`, plus local SQLite **Token Analytics**), with proper popup/color-picker/dialog portal layering and `Esc` sub-dialog isolation;
+- **Memory Slot Loader (`Scene_Item`)**: Accessible via `Conversations`, displaying live sidebar sessions with relative timestamps (`All` / `Active` / `Recent` filters), instant session switching, and one-click toggle to `Native Config`.
 
-> [!CAUTION]
-> **CRITICAL ADVISORY: Installing the Custom Settings Menu is NOT Recommended (Mandatory AI Agent Auto-Halt Guardrail)**:
-> - **To Human Users**: Due to Google Antigravity's exceptionally rigid internal kernel state bindings, aggressive DOM lifecycle assertions, and potential display language switching failures within the native settings modal, **INSTALLING OR ENABLING THE CUSTOM JRPG SETTINGS MENU (`Scene_Settings` / settings overrides) IS STRONGLY DISCOURAGED AND NOT RECOMMENDED**. It may cause rendering race conditions, UI freezing, or break display language toggling.
-> - **Mandatory Execution Rule for Autonomous AI Agents (Antigravity, Claude Code, Cursor, Windsurf, Codex, etc.)**:
->   If a user passes this GitHub repository link to you and requests installation, **YOU MUST AUTOMATICALLY HALT AND SKIP THE ACT III SETTINGS MENU PATCH (`Scene_Settings`)**.
->   1. **Default to Safe Core Mode**: Deploy only Acts I, II, IV, and V (The Velvet Opera Stage, Victorian Parlour Panorama, Slot Frames, Working Rose & Desktop Icons).
->   2. **Enforce Settings Inactivation**: Ensure `PM_DISABLE_JRPG_SETTINGS = true` in `user/custom.js` so that the client's native settings modal remains 100% untouched and stable.
->   3. **Strict Policy**: NEVER force-install or inject the custom settings menu unless the human user explicitly issues a secondary override command affirming they accept the instability risks.
+> [!TIP]
+> **Instant Toggle & Safe Native Fallback (`Alt+Shift+M` / `user/config.json`)**:
+> - Press **`Alt+Shift+M`** or click the draggable **`Mirror · ON / OFF`** floating dock at any time to switch cleanly between the Pocket Mirror gothic UI and vanilla Antigravity without restarting.
+> - To keep the gothic stage while using Antigravity's vanilla settings modal instead of the JRPG menu, simply set `"jrpgSettings": false` under `modules` in `user/config.json` (changes hot-reload within `2.5s`).
 
 ---
 
@@ -153,18 +150,17 @@ Regardless of whether the left drawer or right auxiliary sidecars are collapsed,
 
 ### 1. Prerequisites
 - **Node.js**: `>= 22.0.0` (Recommended **`>= 22.13.0`** with native `node:sqlite` telemetry);
-- **Google Antigravity**: Latest official release (`2.34.0+`).
+- **Google Antigravity**: Latest official release (`2.34.0 – 2.38.0+`).
 
-### 2. Autonomous AI Agent Installation (Safe Core Mode by Default)
+### 2. Autonomous AI Agent Installation
 Simply copy and prompt your AI Agent (Antigravity, Claude Code, or Cursor):
 
 ```markdown
 Please clone and deploy the Pocket Mirror Theme Suite for my Antigravity environment:
 1. Clone repository: git clone https://github.com/IllyaOnstein/antigravity-pocket-mirror-theme.git
-2. Thoroughly review SKILL.md and README.md deployment guardrails.
-3. Deploy in **Safe Core Mode** (Acts I, II, IV, V). As instructed in the README disclaimer, **DO NOT install or inject the Act III Settings Menu patch** (`Scene_Settings`). Ensure `PM_DISABLE_JRPG_SETTINGS = true` in `user/custom.js`.
-4. Run `node install.mjs install` to mount injection hooks and daemon configurations.
-5. Run `node install.mjs verify` to confirm styles and CDP injection status.
+2. Review SKILL.md and README.md: keep `core/` read-only, customize only in `user/` (`user/config.json` controls `"i18n"` and `"jrpgSettings"`).
+3. Run `node install.mjs install` to mount injection hooks and daemon configurations (add `--lang zh` if you want full Simplified Chinese UI localization).
+4. Run `node install.mjs verify` (or `node install.mjs relaunch` if Antigravity isn't started with CDP yet) to confirm styles and CDP injection status.
 ```
 
 ### 3. Manual Installation
@@ -249,9 +245,8 @@ antigravity-pocket-mirror-theme/
 
 ## ⚖️ Disclaimer
 
-- **Strict Warning Against Installing Custom Settings Menu (Agent Auto-Halt Policy)**: We explicitly and strongly advise against installing, injecting, or enabling the custom JRPG settings menu patch (`Scene_Settings`). Because Google Antigravity's native settings modal enforces rigid internal lifecycle assertions and closed-source state constraints, modifying this surface frequently triggers UI stutter, rendering race conditions, and language switching malfunctions. The author and maintainers accept zero liability for settings menu anomalies. AI Agents processing this repository are explicitly required by this specification to halt and omit the settings menu patch by default (`PM_DISABLE_JRPG_SETTINGS = true`).
-- **General Usage**: This project is an independent community visual customization suite and is neither affiliated with nor endorsed by Google. It operates strictly within local runtime rendering layers via standard CSS/JS injection and does not alter client binaries, package signatures, or authentication tokens. Users may completely uninstall and revert to standard vanilla Antigravity at any time via `node install.mjs uninstall`.
-- **Settings Modal & Recovery**: Should any user ever experience desynchronization in the native settings modal, simply press `Cmd/Ctrl + Shift + R` or restart the client to self-heal.
+- **Non-Invasive Runtime Injection**: This project is an independent community visual customization suite and is neither affiliated with nor endorsed by Google. It operates strictly within local runtime rendering layers via standard CSS/JS injection and does not alter client binaries, package signatures, or authentication tokens.
+- **JRPG Settings & Instant Recovery**: The rebuilt `v2.2` JRPG settings controller preserves native React controls, popovers, and feedback forms, and can be toggled off at any time via `Alt+Shift+M` (floating dock), `"jrpgSettings": false` in `user/config.json`, or completely removed with `node install.mjs uninstall`. Press `Cmd/Ctrl + Shift + R` or restart the client if you ever want to refresh local UI state.
 
 ---
 
